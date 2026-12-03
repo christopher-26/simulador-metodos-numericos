@@ -1,24 +1,41 @@
-// Asesor de métodos (reglas) + Tutor IA con Claude usando la clave API del propio usuario.
+// Asesor de métodos (reglas) + tutor que responde al instante, sin clave, sin registro y sin internet.
 import { conditionInfo, conditionLabel, diagDominance, spectralRadius, iterationMatrix, gauss, reorderForDominance } from '../numeric.js';
 import { $, $$, fmt, esc, getSystem, onSystem, mountSystemEditor, getContext, varNames } from '../ui.js';
+import { reply, md, typeInto } from '../freeai.js';
+import { randomSystem } from '../ui.js';
 
-const MODELS = [
-  { id: 'claude-opus-5-5', name: 'Claude Opus 5.5 (más capaz)' },
-  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5 (equilibrado)' },
-  { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5 (más económico)' },
+const KB = [
+  { id: 'gauss', keys: ['gauss', 'eliminacion', 'pivote', 'pivoteo'], text: 'La **eliminación de Gauss** convierte Ax = b en un sistema triangular superior con operaciones de fila (Fᵢ ← Fᵢ − m·Fₖ) y luego despeja de abajo hacia arriba. El **pivoteo parcial** intercambia filas para usar como pivote el mayor valor absoluto de la columna: evita dividir entre cero y reduce el error de redondeo. Cuesta ≈ 2n³/3 operaciones.' },
+  { id: 'lu', keys: ['lu', 'factoriz', 'doolittle'], text: 'La **factorización LU** escribe PA = LU (L triangular inferior con unos en la diagonal, U triangular superior). Se calcula una vez (≈ 2n³/3 operaciones) y luego cada vector b se resuelve con dos sustituciones baratas (≈ 2n²): Ly = Pb y Ux = y. Conviene cuando la misma matriz se usa con muchos b.' },
+  { id: 'cond', keys: ['condicion', 'condicionad', 'kappa', 'sensib'], text: 'El **número de condición** κ(A) = ‖A‖·‖A⁻¹‖ mide cuánto se amplifica un error relativo de los datos en la solución: ‖δx‖/‖x‖ ≤ κ·‖δb‖/‖b‖. Si κ ≈ 10ᵏ se pueden perder unas k cifras significativas. Las matrices de Hilbert son el ejemplo clásico de mal condicionamiento.' },
+  { id: 'iter', keys: ['jacobi', 'seidel', 'iterativ', 'diverg', 'converg'], text: '**Jacobi** calcula todas las incógnitas nuevas con los valores de la iteración anterior; **Gauss-Seidel** usa cada valor nuevo apenas lo calcula, por eso suele converger más rápido. Ambos convergen si el radio espectral de su matriz de iteración ρ(T) < 1; la **dominancia diagonal estricta** lo garantiza. Sin dominancia, puede pasar que uno converja y el otro no (prueba el ejemplo «Jacobi converge y Gauss-Seidel no»).' },
+  { id: 'sor', keys: ['sor', 'relajacion', 'omega'], text: '**SOR** es Gauss-Seidel con un factor de relajación ω: xᵢ ← (1−ω)·xᵢ + ω·(valor de Gauss-Seidel). Con 1 < ω < 2 acelera la convergencia; el ω óptimo es 2/(1 + √(1 − ρ_J²)). En la placa térmica de Casos reales reduce las iteraciones de miles a decenas.' },
+  { id: 'fft', keys: ['fft', 'dft', 'fourier', 'espectro', 'frecuencia'], text: 'La **DFT** descompone una señal de N muestras en N frecuencias: X[k] = Σ x[n]·e^(−2πikn/N), con N² operaciones. La **FFT** (Cooley-Tukey) obtiene lo mismo con (N/2)·log₂N operaciones dividiendo el problema en mitades. La resolución en frecuencia es Δf = fs/N y la máxima frecuencia visible es fs/2 (Nyquist). Se usa en vibraciones, audio, redes eléctricas y procesamiento de imágenes.' },
+  { id: 'alias', keys: ['alias', 'nyquist', 'muestreo'], text: 'Si una señal tiene frecuencias mayores que fs/2 (frecuencia de **Nyquist**), al muestrearla aparecen falsamente en frecuencias más bajas: es el **aliasing**. Por eso hay que muestrear a más del doble de la frecuencia máxima.' },
+  { id: 'series', keys: ['gibbs', 'serie', 'armonic'], text: 'Una **serie de Fourier** escribe una función periódica como a₀/2 + Σ(aₙ cos nx + bₙ sen nx). Cerca de un salto la suma parcial se pasa ~9 % sin importar cuántos términos uses: es el **fenómeno de Gibbs**.' },
+  { id: 'aplica', keys: ['sirve', 'para que', 'carrera', 'vida real', 'aplica'], text: 'Estos métodos aparecen en todas las carreras:\n\n- **Civil:** análisis estructural (armaduras y marcos son sistemas Ax = b), distribución de temperatura y flujo en redes de tuberías; la FFT analiza vibraciones de puentes y edificios.\n- **Sistemas:** gráficos 3D, aprendizaje automático (sistemas enormes resueltos por iteración), compresión de audio e imagen (MP3 y JPEG usan transformadas).\n- **Empresarial:** modelos de insumo-producto de Leontief, optimización de recursos y pronósticos con estacionalidad detectada con Fourier.' },
+  { default: true, keys: [], text: 'Puedo explicarte la eliminación de Gauss, LU, el número de condición, Jacobi, Gauss-Seidel, SOR, la DFT, la FFT y las series de Fourier. También puedo **ponerte un ejercicio** o **explicarte lo último que hiciste**. Prueba: «¿por qué Gauss-Seidel converge más rápido que Jacobi?».' },
 ];
 
-const SYSTEM_PROMPT = `Eres un tutor de Métodos Numéricos para estudiantes de ingeniería (civil, sistemas y empresarial) de la Universidad Continental, en Perú. Acompañas un simulador de la Unidad 4: sistemas lineales (eliminación de Gauss con pivoteo, factorización LU, condición numérica), métodos iterativos (Jacobi, Gauss-Seidel, SOR y sus criterios de convergencia) y transformada de Fourier (series, DFT, FFT, análisis espectral).
+const MODULE_KEYS = { gauss: 'gauss', lu: 'lu', cond: 'cond', iter: 'iter', fourier: 'fft', series: 'series', mic: 'fft', casos: 'aplica' };
 
-Cómo respondes:
-- En español claro y cercano, con frases cortas. Entre 80 y 220 palabras salvo que pidan más detalle.
-- Explica el porqué antes que la receta, y conecta con el resultado que el estudiante tiene en pantalla (viene en el contexto).
-- Cuando haya cálculo, muestra los pasos con números concretos. Escribe la matemática con símbolos Unicode (x₁, ρ(T), ‖A‖∞, ≈, Σ), nunca con LaTeX.
-- Si el estudiante pide la respuesta de un ejercicio que parece de evaluación, guíalo con preguntas y pistas en vez de dársela completa.
-- Si algo del contexto parece un error del usuario (por ejemplo, una matriz sin dominancia diagonal en Jacobi), dilo con tacto y sugiere qué probar en el simulador.
-- Termina, cuando ayude, con una pregunta corta para comprobar que entendió.`;
+function exercise() {
+  if (Math.random() < 0.6) {
+    const { A, b } = randomSystem(3, true, Date.now());
+    const sol = gauss(A, b).x.map((v) => Math.round(v));
+    const eqs = A.map((r, i) => r.map((a, j) => [a, 'xyz'[j]]).filter(([a]) => a !== 0)
+      .map(([a, v], k) => `${k === 0 ? (a < 0 ? '−' : '') : a < 0 ? ' − ' : ' + '}${Math.abs(a) === 1 ? '' : Math.abs(a)}${v}`).join('') + ` = ${String(b[i]).replace('-', '−')}`).join('\n');
+    return `**Ejercicio:** resuelve este sistema con eliminación de Gauss (con pivoteo parcial) y luego verifica si Jacobi converge.\n\n${eqs}\n\n[[x = ${sol[0]}, y = ${sol[1]}, z = ${sol[2]}. La matriz es diagonalmente dominante, así que Jacobi y Gauss-Seidel convergen. Cópialo en el modo «Ecuaciones» del simulador para ver cada paso.]]`;
+  }
+  const f1 = [50, 60, 120, 200, 700][Math.floor(Math.random() * 5)];
+  const fs = [256, 500, 1000][Math.floor(Math.random() * 3)];
+  const N = [256, 512, 1024][Math.floor(Math.random() * 3)];
+  const alias = f1 > fs / 2;
+  return `**Ejercicio (FFT):** la señal x(t) = sen(2π·${f1}·t) se muestrea con fs = ${fs} Hz y N = ${N} muestras. ¿Cuál es la resolución Δf? ¿Cuál es la frecuencia de Nyquist? ¿En qué frecuencia aparecerá el pico?\n\n[[Δf = fs/N = ${(fs / N).toFixed(4)} Hz. Nyquist = fs/2 = ${fs / 2} Hz. ${alias ? `Como ${f1} Hz > ${fs / 2} Hz hay aliasing: el pico aparece en |${fs} − ${f1}| = ${Math.abs(fs - f1)} Hz${Math.abs(fs - f1) > fs / 2 ? ' (y se refleja otra vez)' : ''}.` : `El pico aparece en ${f1} Hz.`} La FFT necesita (N/2)·log₂N = ${(N / 2) * Math.log2(N)} operaciones contra N² = ${N * N} de la DFT.]]`;
+}
 
 export function initTutor(root) {
+
   root.innerHTML = `
     <header class="panel-head">
       <h2>Asesor y tutor con IA</h2>
@@ -30,22 +47,14 @@ export function initTutor(root) {
       <div class="advice" data-advice></div>
     </section>
     <section class="card tutor">
-      <h3>Tutor IA</h3>
-      <details class="keybox" data-keybox>
-        <summary>Conectar tu clave de Claude</summary>
-        <p class="hint">El tutor usa la API de Claude con tu propia clave (consíguela en console.anthropic.com). La clave se guarda solo en este navegador y se envía únicamente a api.anthropic.com.</p>
-        <div class="controls">
-          <label class="field compact grow"><span>Clave API</span><input type="password" data-key autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
-          <label class="field compact"><span>Modelo</span><select data-model>${MODELS.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>
-          <label class="check"><input type="checkbox" data-remember> Recordar en este dispositivo</label>
-        </div>
-      </details>
+      <h3>Tutor del curso</h3>
+      <p class="hint">Responde al instante, también sin internet. Ve tus últimos resultados y te pone ejercicios con solución.</p>
       <div class="chat" data-chat aria-live="polite"><p class="chat-empty">Pregunta lo que no te quedó claro. El tutor ve un resumen de tus últimos resultados en el simulador.</p></div>
       <div class="chips" data-chips>
         <button type="button" class="chip">Explícame el último resultado que obtuve</button>
         <button type="button" class="chip">¿Qué método me conviene para este sistema y por qué?</button>
         <button type="button" class="chip">¿Por qué Gauss-Seidel puede diverger si Jacobi converge?</button>
-        <button type="button" class="chip">Dame un ejercicio parecido para practicar</button>
+        <button type="button" class="chip">Ponme un ejercicio para practicar</button>
         <button type="button" class="chip">¿Para qué sirve la FFT en mi carrera?</button>
       </div>
       <form class="ask" data-ask>
@@ -55,21 +64,6 @@ export function initTutor(root) {
     </section>`;
   mountSystemEditor($('[data-editor]', root));
   const el = (s) => $(s, root);
-  const keyIn = el('[data-key]');
-  const remember = el('[data-remember]');
-  const saved = localStorage.getItem('u4-claude-key') || sessionStorage.getItem('u4-claude-key') || '';
-  keyIn.value = saved;
-  remember.checked = !!localStorage.getItem('u4-claude-key');
-  el('[data-model]').value = localStorage.getItem('u4-claude-model') || MODELS[0].id;
-  if (!saved) el('[data-keybox]').open = true;
-  const storeKey = () => {
-    const k = keyIn.value.trim();
-    sessionStorage.setItem('u4-claude-key', k);
-    if (remember.checked && k) localStorage.setItem('u4-claude-key', k); else localStorage.removeItem('u4-claude-key');
-  };
-  keyIn.addEventListener('change', storeKey);
-  remember.addEventListener('change', storeKey);
-  el('[data-model]').addEventListener('change', (e) => localStorage.setItem('u4-claude-model', e.target.value));
 
   // ---------- asesor ----------
   function advise() {
@@ -112,91 +106,32 @@ export function initTutor(root) {
   }
 
   // ---------- chat ----------
-  const history = [];
   let busy = false;
   const chat = el('[data-chat]');
-
-  function md(s) {
-    return esc(s)
-      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/^\s*[-•]\s+(.*)$/gm, '<li>$1</li>')
-      .replace(/(<li>.*<\/li>\n?)+/g, (m) => `<ul>${m}</ul>`)
-      .replace(/\n{2,}/g, '</p><p>')
-      .replace(/\n/g, '<br>');
-  }
   function bubble(role, text) {
     $('.chat-empty', chat)?.remove();
     const d = document.createElement('div');
     d.className = `msg ${role}`;
-    d.innerHTML = role === 'user' ? `<p>${esc(text)}</p>` : `<p>${md(text)}</p>`;
+    d.innerHTML = role === 'user' ? `<p>${esc(text)}</p>` : `<p>${md(text, esc)}</p>`;
     chat.appendChild(d);
     chat.scrollTop = chat.scrollHeight;
     return d;
   }
 
-  async function ask(q) {
+  function ask(q) {
     if (busy || !q.trim()) return;
-    const key = keyIn.value.trim();
-    if (!key) {
-      el('[data-keybox]').open = true;
-      keyIn.focus();
-      bubble('assistant', 'Para usar el tutor, pega tu clave API de Claude arriba. Mientras tanto, la recomendación del asesor funciona sin clave.');
-      return;
-    }
-    storeKey();
     busy = true;
     el('[data-send]').disabled = true;
     bubble('user', q);
-    const out = bubble('assistant', '…');
+    const out = bubble('assistant', 'Pensando…');
     out.classList.add('pending');
-    const ctx = getContext();
-    const { A, b, vars } = getSystem();
-    const sysTxt = A.map((r, i) => `${r.map((v, j) => `${v}·${varNames(A.length, vars)[j]}`).join(' + ')} = ${b[i]}`).join('\n');
-    const contextBlock = `Contexto actual del simulador (no lo repitas, úsalo):\nSistema cargado (${A.length}×${A.length}):\n${sysTxt}\n\nRecomendación del asesor:\n${advise()}\n\nÚltimos resultados por módulo:\n${Object.entries(ctx).map(([k, v]) => `- ${k}: ${v.summary}`).join('\n') || '- (aún no hay resultados)'}`;
-    history.push({ role: 'user', content: [{ type: 'text', text: `${contextBlock}\n\nPregunta del estudiante: ${q}` }] });
-    let text = '';
-    try {
-      const { default: Anthropic } = await import('https://esm.sh/@anthropic-ai/sdk@latest');
-      const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
-      const model = el('[data-model]').value;
-      const params = {
-        model,
-        max_tokens: 2000,
-        system: SYSTEM_PROMPT,
-        messages: history,
-        output_config: { effort: 'low' },
-      };
-      const withFallback = model === 'claude-opus-5-5' || model === 'claude-sonnet-5-5';
-      const stream = withFallback
-        ? client.beta.messages.stream({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })
-        : client.messages.stream(params);
-      stream.on('text', (delta) => {
-        text += delta;
-        out.classList.remove('pending');
-        out.innerHTML = `<p>${md(text)}</p>`;
-        chat.scrollTop = chat.scrollHeight;
-      });
-      const final = await stream.finalMessage();
-      if (final.stop_reason === 'refusal') {
-        text = 'El modelo no pudo responder esta pregunta. Intenta formularla de otra manera, centrada en el tema del curso.';
-        out.innerHTML = `<p>${md(text)}</p>`;
-      }
-      history.push({ role: 'assistant', content: final.content });
-    } catch (err) {
-      history.pop();
-      const status = err?.status;
-      const why = status === 401 ? 'La clave API no es válida. Revísala.'
-        : status === 429 ? 'Se superó el límite de uso de la clave. Espera un momento e intenta de nuevo.'
-          : status === 400 ? `La API rechazó la solicitud: ${err.message}`
-            : `No se pudo conectar con Claude (${err?.message || err}). Revisa tu conexión.`;
-      out.classList.add('error');
-      out.innerHTML = `<p>${esc(why)}</p>`;
-    } finally {
+    advise();
+    const ctx = Object.fromEntries(Object.entries(getContext()).map(([k, v]) => [k, v.summary]));
+    const text = reply(q, { kb: KB, context: ctx, moduleKeys: MODULE_KEYS, exercise });
+    setTimeout(() => {
       out.classList.remove('pending');
-      busy = false;
-      el('[data-send]').disabled = false;
-    }
+      typeInto(out.querySelector('p'), md(text, esc), () => { busy = false; el('[data-send]').disabled = false; chat.scrollTop = chat.scrollHeight; });
+    }, 450);
   }
 
   el('[data-ask]').addEventListener('submit', (e) => { e.preventDefault(); const q = el('[data-q]').value; el('[data-q]').value = ''; ask(q); });

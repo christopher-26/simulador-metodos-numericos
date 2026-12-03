@@ -276,5 +276,5 @@ export function debounce(fn, ms = 120) {
 
 /** Registra un resumen del último resultado para el asistente y el tutor IA. */
 const context = {};
-export const setContext = (module, summary) => { context[module] = { summary, at: Date.now() }; };
+export const setContext = (module, summary) => { delete context[module]; context[module] = { summary, at: Date.now() }; };
 export const getContext = () => context;

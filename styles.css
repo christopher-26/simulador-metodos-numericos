@@ -325,3 +325,5 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 }
 .circuit-two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 1100px) { .circuit-two { grid-template-columns: minmax(0, 1fr); } }
+.msg details.sol { margin-top: 8px; background: #fff; border: 1px dashed #BFCBDB; border-radius: 8px; padding: 6px 10px; }
+.msg details.sol summary { cursor: pointer; font-weight: 600; color: var(--cobalt); }

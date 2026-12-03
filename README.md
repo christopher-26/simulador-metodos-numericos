@@ -18,7 +18,7 @@ Funciona en computadora y en celular, sin instalar nada: todos los cálculos se 
 | | Series y epiciclos | Series de Fourier (Gibbs) con coeficientes por Simpson; dibujo reconstruido con epiciclos |
 | | Espectro en vivo | FFT en tiempo real del micrófono o de un tono de prueba, con detector de nota |
 | Aplicación | Casos reales | Placa térmica (Laplace), circuito de mallas, modelo de Leontief, diagnóstico de motores |
-| | Asesor y tutor IA | Recomendación de método por reglas y tutor con Claude (con la clave API del usuario) |
+| | Asesor y tutor IA | Recomendación de método por reglas y tutor con IA gratuita, sin clave ni registro |
 
 Las ecuaciones se pueden escribir como texto (`2x + 3y - z = 5`), como tabla o pegadas desde Excel.
 
