@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Simulador de Sistemas Lineales y Fourier | Métodos Numéricos, Unidad 4</title>
+  <meta name="description" content="Simulador interactivo de la Unidad 4 de Métodos Numéricos: Gauss, LU, condición numérica, Jacobi, Gauss-Seidel, SOR, DFT, FFT y análisis espectral, con gráficos 3D, casos reales y tutor con IA.">
+  <meta property="og:title" content="Simulador de Sistemas Lineales y Fourier">
+  <meta property="og:description" content="Métodos Numéricos, Unidad 4. Gauss, LU, Jacobi, Gauss-Seidel, FFT y casos reales, paso a paso y en 3D.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0F1E3A">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="masthead">
+    <div class="mast-inner">
+      <a href="#inicio" class="brand" aria-label="Ir al inicio">
+        <img src="assets/logo-uc.png" alt="Universidad Continental" width="176" height="56">
+      </a>
+      <div class="course">
+        <span class="course-name">Métodos Numéricos</span>
+        <span class="course-unit">Unidad 4: Sistemas lineales y transformadas</span>
+      </div>
+      <div class="teacher">
+        <span class="teacher-name">Ms. Jeanett Chipana Soto</span>
+        <span class="teacher-role">Docente universitario</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="side" aria-label="Módulos del simulador">
+      <a href="#inicio" data-nav="inicio">Inicio</a>
+      <p class="nav-group">Sistemas lineales</p>
+      <a href="#gauss" data-nav="gauss">Eliminación de Gauss</a>
+      <a href="#lu" data-nav="lu">Factorización LU</a>
+      <a href="#cond" data-nav="cond">Condición numérica</a>
+      <a href="#iter" data-nav="iter">Jacobi y Gauss-Seidel</a>
+      <p class="nav-group">Transformadas</p>
+      <a href="#fourier" data-nav="fourier">DFT, FFT y espectro</a>
+      <a href="#series" data-nav="series">Series y epiciclos</a>
+      <a href="#mic" data-nav="mic">Espectro en vivo</a>
+      <p class="nav-group">Aplicar</p>
+      <a href="#casos" data-nav="casos">Casos reales</a>
+      <a href="#tutor" data-nav="tutor">Asesor y tutor IA</a>
+    </nav>
+
+    <main id="main">
+      <section class="panel" id="p-inicio">
+        <div class="hero">
+          <div class="hero-copy">
+            <h1>Resolver, iterar, transformar.</h1>
+            <p class="hero-sub">Un laboratorio para ver por dentro los métodos de la Unidad 4: escribe tus ecuaciones o tu señal, avanza paso a paso y decide qué método conviene con datos de ingeniería real.</p>
+            <div class="row wrap">
+              <a class="btn light" href="#gauss">Empezar con un sistema</a>
+              <a class="btn outline-light" href="#fourier">Analizar una señal</a>
+            </div>
+          </div>
+          <figure class="hero-fig">
+            <canvas id="hero-canvas" aria-label="Un engranaje dibujado por círculos que giran: su transformada de Fourier discreta"></canvas>
+            <figcaption>Este engranaje lo dibujan <b id="hero-k">6</b> círculos que giran: los términos de su DFT. Más términos, más detalle.</figcaption>
+          </figure>
+        </div>
+
+        <h2 class="section-title">Los tres ejes temáticos de la unidad</h2>
+        <ol class="axes">
+          <li>
+            <h3>Sistemas lineales: Gauss y LU; condición numérica</h3>
+            <p>Eliminación con pivoteo parcial animada fila por fila, planos en 3D que se cruzan en la solución, PA = LU y el experimento que muestra cuánto amplifica el error una matriz mal condicionada.</p>
+            <div class="row wrap"><a class="link-btn" href="#gauss">Gauss</a><a class="link-btn" href="#lu">LU</a><a class="link-btn" href="#cond">Condición</a></div>
+          </li>
+          <li>
+            <h3>Sistemas iterativos: Jacobi, Gauss-Seidel; criterios de convergencia</h3>
+            <p>Compara Jacobi, Gauss-Seidel y SOR en la misma gráfica, revisa la dominancia diagonal y el radio espectral, y sigue el recorrido de cada método hacia la solución en 2D o 3D.</p>
+            <div class="row wrap"><a class="link-btn" href="#iter">Métodos iterativos</a></div>
+          </li>
+          <li>
+            <h3>Transformada de Fourier, DFT y FFT; análisis espectral</h3>
+            <p>Arma señales, encuentra sus frecuencias, filtra el ruido con la IFFT, mide cuánto más rápida es la FFT, mira el espectrograma 3D y analiza en vivo el sonido de tu micrófono.</p>
+            <div class="row wrap"><a class="link-btn" href="#fourier">DFT y FFT</a><a class="link-btn" href="#series">Series y epiciclos</a><a class="link-btn" href="#mic">En vivo</a></div>
+          </li>
+        </ol>
+
+        <div class="apply">
+          <a class="apply-item" href="#casos">
+            <h3>Casos reales para decidir</h3>
+            <p>Temperatura en una losa, corrientes en un circuito, multiplicadores de una economía regional y diagnóstico de motores por vibración.</p>
+          </a>
+          <a class="apply-item" href="#tutor">
+            <h3>Asesor y tutor con IA</h3>
+            <p>Recibe una recomendación de método para tu sistema y pregunta tus dudas a un tutor que ve tus resultados.</p>
+          </a>
+        </div>
+        <p class="tip">Consejo: el sistema que escribes se comparte entre Gauss, LU, Condición, Iterativos y el Asesor. Escríbelo una vez y compáralo con todos los métodos.</p>
+      </section>
+
+      <section class="panel" id="p-gauss" hidden></section>
+      <section class="panel" id="p-lu" hidden></section>
+      <section class="panel" id="p-cond" hidden></section>
+      <section class="panel" id="p-iter" hidden></section>
+      <section class="panel" id="p-fourier" hidden></section>
+      <section class="panel" id="p-series" hidden></section>
+      <section class="panel" id="p-mic" hidden></section>
+      <section class="panel" id="p-casos" hidden></section>
+      <section class="panel" id="p-tutor" hidden></section>
+
+      <footer class="foot">
+        <p>Simulador de Métodos Numéricos, Unidad 4. Universidad Continental, 2026. Docente: Ms. Jeanett Chipana Soto.</p>
+        <p>Basado en Chapra y Canale, <i>Métodos numéricos para ingenieros</i> (8.ª ed.), y Arévalo, Bernal y Posada, <i>Métodos numéricos con Python</i>. Todos los cálculos se hacen en tu navegador.</p>
+      </footer>
+    </main>
+  </div>
+  <noscript><p class="alert bad">Este simulador necesita JavaScript activado.</p></noscript>
+</body>
+</html>
