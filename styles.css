@@ -327,13 +327,4 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 @media (max-width: 1100px) { .circuit-two { grid-template-columns: minmax(0, 1fr); } }
 .msg details.sol { margin-top: 8px; background: #fff; border: 1px dashed #BFCBDB; border-radius: 8px; padding: 6px 10px; }
 .msg details.sol summary { cursor: pointer; font-weight: 600; color: var(--cobalt); }
-.localai { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; background: #F5F8FF; border: 1px dashed #9DB4F0; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
-.localai.on { border-style: solid; border-color: var(--teal); background: var(--good-bg); }
-.localai-text { display: flex; flex-direction: column; gap: 2px; }
-.localai-text b { color: var(--cobalt); }
-.localai.on .localai-text b { color: var(--teal); }
-.localai-bar { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
-.localai-bar span { display: block; height: 100%; width: 0; background: var(--cobalt); transition: width .3s; }
-@media (max-width: 520px) { .localai { grid-template-columns: minmax(0, 1fr); } }
-.msg.ai { border-left: 3px solid var(--teal); }
-.ai-tag { color: var(--teal); }
+@media (max-width: 520px) { 
