@@ -1,7 +1,7 @@
 // Asesor de métodos (reglas) + tutor que responde al instante, sin clave, sin registro y sin internet.
 import { conditionInfo, conditionLabel, diagDominance, spectralRadius, iterationMatrix, gauss, reorderForDominance } from '../numeric.js';
 import { $, $$, fmt, esc, getSystem, onSystem, mountSystemEditor, getContext, varNames } from '../ui.js';
-import { reply, md, typeInto } from '../freeai.js';
+import { reply, md, typeInto, localAI, references, mountLocalAI } from '../freeai.js';
 import { randomSystem } from '../ui.js';
 
 const KB = [
@@ -16,6 +16,8 @@ const KB = [
   { id: 'aplica', keys: ['sirve', 'para que', 'carrera', 'vida real', 'aplica'], text: 'Estos métodos aparecen en todas las carreras:\n\n- **Civil:** análisis estructural (armaduras y marcos son sistemas Ax = b), distribución de temperatura y flujo en redes de tuberías; la FFT analiza vibraciones de puentes y edificios.\n- **Sistemas:** gráficos 3D, aprendizaje automático (sistemas enormes resueltos por iteración), compresión de audio e imagen (MP3 y JPEG usan transformadas).\n- **Empresarial:** modelos de insumo-producto de Leontief, optimización de recursos y pronósticos con estacionalidad detectada con Fourier.' },
   { default: true, keys: [], text: 'Puedo explicarte la eliminación de Gauss, LU, el número de condición, Jacobi, Gauss-Seidel, SOR, la DFT, la FFT y las series de Fourier. También puedo **ponerte un ejercicio** o **explicarte lo último que hiciste**. Prueba: «¿por qué Gauss-Seidel converge más rápido que Jacobi?».' },
 ];
+
+const AI_SYSTEM = 'Eres el tutor de Métodos Numéricos (Unidad 4: eliminación de Gauss, factorización LU, número de condición, Jacobi, Gauss-Seidel, SOR, DFT, FFT y series de Fourier) para estudiantes de ingeniería de la Universidad Continental, en Perú. Responde SIEMPRE en español, claro y breve (máximo 150 palabras), con la intuición antes que la fórmula. Usa la REFERENCIA DEL CURSO y los datos del simulador como fuente principal y no inventes resultados. Escribe la matemática con símbolos simples, sin LaTeX.';
 
 const MODULE_KEYS = { gauss: 'gauss', lu: 'lu', cond: 'cond', iter: 'iter', fourier: 'fft', series: 'series', mic: 'fft', casos: 'aplica' };
 
@@ -57,6 +59,7 @@ export function initTutor(root) {
         <button type="button" class="chip">Ponme un ejercicio para practicar</button>
         <button type="button" class="chip">¿Para qué sirve la FFT en mi carrera?</button>
       </div>
+      <div data-localai></div>
       <form class="ask" data-ask>
         <textarea data-q rows="2" placeholder="Escribe tu pregunta…" aria-label="Pregunta para el tutor"></textarea>
         <button class="btn" type="submit" data-send>Preguntar</button>
@@ -118,20 +121,42 @@ export function initTutor(root) {
     return d;
   }
 
-  function ask(q) {
+  const aiReady = mountLocalAI(el('[data-localai]'));
+  const history = [];
+  async function ask(q) {
     if (busy || !q.trim()) return;
     busy = true;
     el('[data-send]').disabled = true;
     bubble('user', q);
     const out = bubble('assistant', 'Pensando…');
     out.classList.add('pending');
-    advise();
+    const p = out.querySelector('p');
+    const advice = advise();
     const ctx = Object.fromEntries(Object.entries(getContext()).map(([k, v]) => [k, v.summary]));
-    const text = reply(q, { kb: KB, context: ctx, moduleKeys: MODULE_KEYS, exercise });
-    setTimeout(() => {
+    const instant = reply(q, { kb: KB, context: ctx, moduleKeys: MODULE_KEYS, exercise });
+    const finish = () => { busy = false; el('[data-send]').disabled = false; chat.scrollTop = chat.scrollHeight; };
+    if (!aiReady() || /(ejercicio|practicar|practica|reto)/i.test(q)) {
+      setTimeout(() => { out.classList.remove('pending'); typeInto(p, md(instant, esc), finish); }, 450);
+      return;
+    }
+    const { A, b, vars } = getSystem();
+    const sysTxt = A.map((r, i) => `${r.map((v, j) => `${v}·${varNames(A.length, vars)[j]}`).join(' + ')} = ${b[i]}`).join('\n');
+    const results = Object.entries(ctx).map(([k, v]) => `- ${k}: ${v}`).join('\n') || '- (sin resultados todavía)';
+    const messages = [
+      { role: 'system', content: AI_SYSTEM },
+      ...history.slice(-4),
+      { role: 'user', content: `REFERENCIA DEL CURSO:\n${references(q, KB) || 'No hay referencia específica.'}\n\nSISTEMA CARGADO EN EL SIMULADOR:\n${sysTxt}\n\nRECOMENDACIÓN DEL ASESOR:\n${advice}\n\nRESULTADOS DEL ESTUDIANTE:\n${results}\n\nPREGUNTA: ${q}` },
+    ];
+    try {
+      const text = await localAI.chat(messages, (t) => { out.classList.remove('pending'); p.innerHTML = md(t, esc); chat.scrollTop = chat.scrollHeight; });
+      history.push({ role: 'user', content: q }, { role: 'assistant', content: text });
+      const refs = references(q, KB, 1);
+      if (refs) p.insertAdjacentHTML('afterend', `<details class="sol"><summary>Ver la explicación verificada del curso</summary>${md(refs, esc)}</details>`);
+    } catch {
       out.classList.remove('pending');
-      typeInto(out.querySelector('p'), md(text, esc), () => { busy = false; el('[data-send]').disabled = false; chat.scrollTop = chat.scrollHeight; });
-    }, 450);
+      p.innerHTML = md(instant, esc);
+    }
+    finish();
   }
 
   el('[data-ask]').addEventListener('submit', (e) => { e.preventDefault(); const q = el('[data-q]').value; el('[data-q]').value = ''; ask(q); });
