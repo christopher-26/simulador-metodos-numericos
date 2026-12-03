@@ -17,7 +17,7 @@ const KB = [
   { default: true, keys: [], text: 'Puedo explicarte la eliminación de Gauss, LU, el número de condición, Jacobi, Gauss-Seidel, SOR, la DFT, la FFT y las series de Fourier. También puedo **ponerte un ejercicio** o **explicarte lo último que hiciste**. Prueba: «¿por qué Gauss-Seidel converge más rápido que Jacobi?».' },
 ];
 
-const AI_SYSTEM = 'Eres el tutor de Métodos Numéricos (Unidad 4: eliminación de Gauss, factorización LU, número de condición, Jacobi, Gauss-Seidel, SOR, DFT, FFT y series de Fourier) para estudiantes de ingeniería de la Universidad Continental, en Perú. Responde SIEMPRE en español, claro y breve (máximo 150 palabras), con la intuición antes que la fórmula. Usa la REFERENCIA DEL CURSO y los datos del simulador como fuente principal y no inventes resultados. Escribe la matemática con símbolos simples, sin LaTeX.';
+const AI_SYSTEM = 'Eres el tutor de Métodos Numéricos (Unidad 4: eliminación de Gauss, factorización LU, número de condición, Jacobi, Gauss-Seidel, SOR, DFT, FFT y series de Fourier) para estudiantes de ingeniería de la Universidad Continental, en Perú. Responde SIEMPRE en español, claro y breve (máximo 90 palabras, sin repetir la referencia), con la intuición antes que la fórmula. Usa la REFERENCIA DEL CURSO y los datos del simulador como fuente principal y no inventes resultados. Escribe la matemática con símbolos simples, sin LaTeX.';
 
 const MODULE_KEYS = { gauss: 'gauss', lu: 'lu', cond: 'cond', iter: 'iter', fourier: 'fft', series: 'series', mic: 'fft', casos: 'aplica' };
 
@@ -131,7 +131,7 @@ export function initTutor(root) {
     const out = bubble('assistant', 'Pensando…');
     out.classList.add('pending');
     const p = out.querySelector('p');
-    const advice = advise();
+    advise();
     const ctx = Object.fromEntries(Object.entries(getContext()).map(([k, v]) => [k, v.summary]));
     const instant = reply(q, { kb: KB, context: ctx, moduleKeys: MODULE_KEYS, exercise });
     const finish = () => { busy = false; el('[data-send]').disabled = false; chat.scrollTop = chat.scrollHeight; };
@@ -139,22 +139,32 @@ export function initTutor(root) {
       setTimeout(() => { out.classList.remove('pending'); typeInto(p, md(instant, esc), finish); }, 450);
       return;
     }
+    // 1) Si el curso tiene una explicación para esta pregunta, sale al instante.
+    const refs = references(q, KB, 1);
+    let aiOut = out;
+    if (refs) {
+      await new Promise((r) => setTimeout(r, 350));
+      out.classList.remove('pending');
+      await new Promise((r) => typeInto(p, md(instant, esc), r));
+      aiOut = bubble('assistant ai', 'La IA de tu dispositivo está escribiendo…');
+      aiOut.classList.add('pending');
+    }
+    // 2) La IA del dispositivo escribe su propia respuesta, corta, con el curso y tus datos como referencia.
+    const ap = aiOut.querySelector('p');
     const { A, b, vars } = getSystem();
     const sysTxt = A.map((r, i) => `${r.map((v, j) => `${v}·${varNames(A.length, vars)[j]}`).join(' + ')} = ${b[i]}`).join('\n');
-    const results = Object.entries(ctx).map(([k, v]) => `- ${k}: ${v}`).join('\n') || '- (sin resultados todavía)';
+    const results = Object.entries(ctx).slice(-2).map(([k, v]) => `- ${k}: ${v}`).join('\n') || '- (sin resultados todavía)';
     const messages = [
       { role: 'system', content: AI_SYSTEM },
-      ...history.slice(-4),
-      { role: 'user', content: `REFERENCIA DEL CURSO:\n${references(q, KB) || 'No hay referencia específica.'}\n\nSISTEMA CARGADO EN EL SIMULADOR:\n${sysTxt}\n\nRECOMENDACIÓN DEL ASESOR:\n${advice}\n\nRESULTADOS DEL ESTUDIANTE:\n${results}\n\nPREGUNTA: ${q}` },
+      ...history.slice(-2),
+      { role: 'user', content: `REFERENCIA DEL CURSO:\n${refs || 'No hay referencia específica.'}\n\nSISTEMA CARGADO:\n${sysTxt}\n\nRESULTADOS DEL ESTUDIANTE:\n${results}\n\nPREGUNTA: ${q}` },
     ];
     try {
-      const text = await localAI.chat(messages, (t) => { out.classList.remove('pending'); p.innerHTML = md(t, esc); chat.scrollTop = chat.scrollHeight; });
+      const text = await localAI.chat(messages, (t) => { aiOut.classList.remove('pending'); ap.innerHTML = `<b class="ai-tag">IA en tu dispositivo:</b> ${md(t, esc)}`; chat.scrollTop = chat.scrollHeight; });
       history.push({ role: 'user', content: q }, { role: 'assistant', content: text });
-      const refs = references(q, KB, 1);
-      if (refs) p.insertAdjacentHTML('afterend', `<details class="sol"><summary>Ver la explicación verificada del curso</summary>${md(refs, esc)}</details>`);
     } catch {
-      out.classList.remove('pending');
-      p.innerHTML = md(instant, esc);
+      aiOut.classList.remove('pending');
+      if (refs) aiOut.remove(); else ap.innerHTML = md(instant, esc);
     }
     finish();
   }

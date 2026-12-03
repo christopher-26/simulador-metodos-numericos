@@ -99,7 +99,7 @@ export const localAI = {
     return this.loading;
   },
   async chat(messages, onDelta) {
-    const stream = await this.engine.chat.completions.create({ messages, stream: true, temperature: 0.2, max_tokens: 450 });
+    const stream = await this.engine.chat.completions.create({ messages, stream: true, temperature: 0.2, max_tokens: 260 });
     let text = '';
     for await (const chunk of stream) {
       const d = chunk.choices?.[0]?.delta?.content || '';

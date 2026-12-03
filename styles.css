@@ -335,3 +335,5 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .localai-bar { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .localai-bar span { display: block; height: 100%; width: 0; background: var(--cobalt); transition: width .3s; }
 @media (max-width: 520px) { .localai { grid-template-columns: minmax(0, 1fr); } }
+.msg.ai { border-left: 3px solid var(--teal); }
+.ai-tag { color: var(--teal); }
