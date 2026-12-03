@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe del simulador U4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: informe técnico de laboratorio, sobrio y completo, como el manual de un instrumento.
+   IDEA: el cuaderno de ingeniería que acompaña al simulador: cada parte con su captura, su cálculo y su flujograma.
+   PICTURE: la portada del simulador y los flujogramas dibujados con símbolos estándar.
+   COLOUR and TYPE: blanco, tinta azul marino #0F1E3A, cobalto #2A4FD6 de apoyo y magenta #C0255F como acento (los del simulador); Source Serif 4 para títulos, IBM Plex Sans para el texto.
+   LAYOUT: una columna de lectura de 860px, capturas a todo el ancho, flujograma centrado, enlaces de secciones arriba. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1626);--ink:light-dark(#0F1E3A,#e6ecf6);--muted:light-dark(#566582,#9fb0cb);--line:light-dark(#d9e1ec,#24324a);--soft:light-dark(#f3f6fa,#132036);--cobalt:light-dark(#2A4FD6,#86a2ff);--pivot:light-dark(#C0255F,#ff7aa8);--dec:light-dark(#eaf0ff,#1a2a4d);--io:light-dark(#e6f5f2,#12322e);--err:light-dark(#fde9f0,#3a1526);--term:light-dark(#0F1E3A,#e6ecf6);--termink:light-dark(#ffffff,#0d1626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.12;text-wrap:balance;margin:0 0 .45em}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+h2{font-size:clamp(26px,3.4vw,36px)}
+h3{font-size:20px;margin-top:1.1em}
+p{margin:0 0 .9em}
+a{color:var(--cobalt)}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-block:14px}
+header.top img{height:44px;width:auto}
+:root[data-theme=dark] header.top img{filter:invert(1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header.top img{filter:invert(1)}}
+.course{display:flex;flex-direction:column;border-left:1px solid var(--line);padding-left:16px}
+.course b{font-size:17px}.course span{color:var(--muted);font-size:14px}
+.teach{margin-left:auto;background:#0F1E3A;color:#fff;border-radius:10px;padding:8px 14px;border-left:4px solid #C0255F}
+.teach b{display:block;font-family:'Source Serif 4',serif}.teach span{font-size:13px;opacity:.85}
+.cover{padding-block:clamp(28px,5vw,56px) 8px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 24px;margin:18px 0 24px;padding:14px 0;border-block:1px solid var(--line);font-size:15px}
+.meta div{display:flex;flex-direction:column;gap:0;padding-block:4px}.meta dt{color:var(--muted);font-size:13px}.meta dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.blank{display:inline-block;min-width:12em;border-bottom:1px solid var(--muted)}
+.summary{font-size:18px}
+.hero{margin:22px 0 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.hero img{display:block;width:100%;height:auto}
+nav.toc{position:static;background:var(--bg);border-block:1px solid var(--line);margin-top:28px;z-index:5}
+@media (min-width:900px){nav.toc{position:sticky;top:0}}
+nav.toc .scroll{display:flex;gap:4px;overflow-x:auto;padding-block:8px}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:6px;min-height:40px;display:flex;align-items:center}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--soft);outline:2px solid transparent}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--muted);font-weight:600}
+.parts td:first-child{font-weight:600;white-space:nowrap}
+.sec{padding-block:44px 8px;border-top:1px solid var(--line);margin-top:36px}
+.kicker{color:var(--pivot);font-weight:600;font-size:15px;margin-bottom:6px}
+.lead{font-size:17.5px}
+.shot{margin:20px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft)}
+.shot img{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);padding:10px 14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:4px 32px}
+ol,ul{padding-left:1.25em;margin:0 0 1em}li{margin-bottom:.4em}
+.kv th{width:9em;color:var(--muted);font-weight:600}
+.flowfig{margin:24px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.flowfig figcaption{padding:0 0 10px}
+.flow{display:block;width:100%;max-width:760px;height:auto;margin:0 auto}
+.flow .n-proc{fill:var(--bg);stroke:var(--ink);stroke-width:1.4}
+.flow .n-io{fill:var(--io);stroke:var(--ink);stroke-width:1.4}
+.flow .n-dec{fill:var(--dec);stroke:var(--cobalt);stroke-width:1.6}
+.flow .n-term{fill:var(--term)}
+.flow .n-err{fill:var(--err);stroke:var(--pivot);stroke-width:1.6}
+.flow .ln{stroke:var(--ink);stroke-width:1.4;fill:none}
+.flow .ah{fill:var(--ink)}
+.flow .t{font:13px 'IBM Plex Sans',sans-serif;fill:var(--ink)}
+.flow .t-term{fill:var(--termink);font-weight:600}
+.flow .lb{font:600 12px 'IBM Plex Sans',sans-serif;fill:var(--pivot)}
+.case{border-top:1px dashed var(--line);margin-top:28px;padding-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin:8px 0 12px;font-size:15px}.legend span{display:flex;align-items:center;gap:8px}.legend svg{width:60px;height:26px;flex:none}.legend .n-proc{fill:var(--bg);stroke:var(--ink);stroke-width:1.4}.legend .n-io{fill:var(--io);stroke:var(--ink);stroke-width:1.4}.legend .n-dec{fill:var(--dec);stroke:var(--cobalt);stroke-width:1.6}.legend .n-term{fill:var(--term)}.legend .n-err{fill:var(--err);stroke:var(--pivot);stroke-width:1.6}
+.checks li::marker{color:var(--cobalt)}
+footer{border-top:1px solid var(--line);margin-top:48px;padding-block:20px 48px;color:var(--muted);font-size:14px}
+@media (max-width:600px){body{font-size:16px}.teach{margin-left:0;width:100%}.course{border:0;padding:0}.parts td:first-child{white-space:normal}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media print{nav.toc{display:none}.sec,.flowfig,.shot{break-inside:avoid-page}body{font-size:12pt}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="img/logo-uc.png" alt="Universidad Continental" width="176" height="56">
+  <div class="course"><b>Métodos Numéricos</b><span>Unidad 4: Resolución y análisis, sistemas lineales y transformadas</span></div>
+  <div class="teach"><b>Ms. Jeanett Chipana Soto</b><span>Docente universitario</span></div>
+</div></header>
+
+<main class="wrap">
+<section class="cover">
+  <p class="kicker">Informe técnico</p>
+  <h1>Simulador de sistemas lineales y transformada de Fourier</h1>
+  <p class="summary">El simulador cubre los tres ejes de la Unidad 4 en diez partes que se abren desde un mismo enlace, en computadora o celular, sin instalar nada. Cada parte muestra el método paso a paso, lo dibuja en 2D o 3D y termina en un resultado que sirve para decidir. Este informe explica qué hace exactamente cada parte, con su captura, su cálculo y su flujograma.</p>
+  <dl class="meta">
+    <div><dt>Curso</dt><dd>Métodos Numéricos (24UC00735)</dd></div>
+    <div><dt>Unidad</dt><dd>4: sistemas lineales y transformadas</dd></div>
+    <div><dt>Estudiante</dt><dd><span class="blank"></span></dd></div>
+    <div><dt>Fecha</dt><dd>diciembre de 2026</dd></div>
+    <div><dt>Enlace</dt><dd><a href="{{URL}}">christopher-26.github.io/simulador-metodos-numericos</a></dd></div>
+    <div><dt>Código</dt><dd><a href="{{REPO}}">github.com/christopher-26/simulador-metodos-numericos</a></dd></div>
+  </dl>
+
+  <h2 style="font-size:24px">Resumen de las partes</h2>
+  <table class="parts stack">
+    <thead><tr><th>Parte</th><th>Qué hace</th><th>Eje del sílabo</th></tr></thead>
+    <tbody>
+      <tr><td>Ingreso de datos</td><td>Escribir Ax = b como tabla, ecuaciones o texto; se comparte entre módulos.</td><td>1 y 2</td></tr>
+      <tr><td>Eliminación de Gauss</td><td>Resolver paso a paso con pivoteo parcial; rectas y planos 3D.</td><td>1</td></tr>
+      <tr><td>Factorización LU</td><td>PA = LU una vez y reutilizarla con muchos vectores b.</td><td>1</td></tr>
+      <tr><td>Condición numérica</td><td>κ(A), cifras perdidas y experimento de perturbaciones.</td><td>1</td></tr>
+      <tr><td>Jacobi y Gauss-Seidel</td><td>Tres métodos iterativos, convergencia, ρ(T) y recorrido 2D/3D.</td><td>2</td></tr>
+      <tr><td>DFT, FFT y espectro</td><td>Espectro de una señal, filtrado con IFFT, DFT contra FFT, espectrograma 3D.</td><td>3</td></tr>
+      <tr><td>Series y epiciclos</td><td>Series de Fourier con Simpson y dibujos reconstruidos por la DFT.</td><td>3</td></tr>
+      <tr><td>Espectro en vivo</td><td>FFT en tiempo real del micrófono con detector de nota.</td><td>3</td></tr>
+      <tr><td>Casos reales</td><td>Placa térmica, circuito, Leontief y diagnóstico de motores.</td><td>1, 2 y 3</td></tr>
+      <tr><td>Asesor y tutor</td><td>Recomienda el método y responde dudas al instante.</td><td>1, 2 y 3</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Símbolos de los flujogramas</h3>
+  <div class="legend" role="list">
+    <span role="listitem"><svg viewBox="0 0 60 26" aria-hidden="true"><rect class="n-term" x="2" y="3" width="56" height="20" rx="10"/></svg>Inicio o fin</span>
+    <span role="listitem"><svg viewBox="0 0 60 26" aria-hidden="true"><rect class="n-proc" x="2" y="3" width="56" height="20" rx="2"/></svg>Proceso o cálculo</span>
+    <span role="listitem"><svg viewBox="0 0 60 26" aria-hidden="true"><polygon class="n-io" points="10,3 58,3 50,23 2,23"/></svg>Entrada o salida de datos</span>
+    <span role="listitem"><svg viewBox="0 0 60 26" aria-hidden="true"><polygon class="n-dec" points="30,1 58,13 30,25 2,13"/></svg>Decisión (Sí / No)</span>
+    <span role="listitem"><svg viewBox="0 0 60 26" aria-hidden="true"><rect class="n-err" x="2" y="3" width="56" height="20" rx="2"/></svg>Aviso de error</span>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Las flechas laterales marcan la rama de una decisión: cuando vuelven a la columna central, el programa repite o continúa en ese punto.</p>
+</section>
+
+<nav class="toc" aria-label="Partes del informe"><div class="scroll">{{NAV}}<a href="#verificacion">Verificación</a></div></nav>
+
+{{BODY}}
+
+<section class="sec" id="verificacion">
+  <p class="kicker">Cierre</p>
+  <h2>Verificación y conclusiones</h2>
+  <p class="lead">Los cálculos se comprobaron con 15 pruebas automáticas contra resultados conocidos, y la página se revisó en computadora y en pantalla de celular sin errores.</p>
+  <ul class="checks">
+    <li>Gauss resuelve el ejemplo 3×3 de Chapra (x = 3, −2.5, 7), necesita pivoteo cuando a₁₁ = 0 y detecta matrices singulares.</li>
+    <li>LU cumple PA = LU y su determinante coincide con el de Gauss; la inversa y κ de la matriz de Hilbert 4×4 dan el valor esperado (≈ 28 375).</li>
+    <li>Jacobi y Gauss-Seidel convergen en matrices dominantes; en el caso clásico Jacobi converge (ρ = 0) y Gauss-Seidel diverge (ρ = 2).</li>
+    <li>La FFT coincide con la DFT, la IFFT recupera la señal y el espectro encuentra amplitud y frecuencia exactas (2 a 50 Hz y 0.5 a 120 Hz).</li>
+    <li>La serie de Fourier de la onda cuadrada da b₁ = 4/π y b₃ = 4/(3π) con Simpson; el lector de ecuaciones y de expresiones interpreta bien los ejemplos de prueba.</li>
+  </ul>
+  <p>En conjunto, el simulador lleva cada método del sílabo desde la fórmula hasta una decisión de ingeniería: qué método usar según el tamaño y la dominancia de la matriz, cuánto confiar en una solución según κ(A), y qué información da el espectro de una señal real.</p>
+</section>
+</main>
+<footer><div class="wrap">Informe del simulador de Métodos Numéricos, Unidad 4. Universidad Continental, 2026. Docente: Ms. Jeanett Chipana Soto. Referencias: Chapra y Canale, <i>Métodos numéricos para ingenieros</i> (8.ª ed.); Arévalo, Bernal y Posada, <i>Métodos numéricos con Python</i>.</div></footer>
+</body>
+</html>

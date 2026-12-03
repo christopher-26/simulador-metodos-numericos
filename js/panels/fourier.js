@@ -217,7 +217,10 @@ export function initFourier(root) {
       { x: Ns, y: tD, name: 'DFT directa', mode: 'lines+markers', line: { color: C.pivot } },
       { x: Ns, y: tF, name: 'FFT Cooley-Tukey', mode: 'lines+markers', line: { color: C.teal } },
     ], { xaxis: { title: 'N', type: 'log', tickvals: Ns }, yaxis: { title: 'tiempo (ms)', type: 'log', exponentformat: 'power' } });
-    msg.textContent = `Con N = 2048 la FFT fue ${Math.round(tD[tD.length - 1] / tF[tF.length - 1])} veces más rápida en este dispositivo.`;
+    const ratio = tD[tD.length - 1] / tF[tF.length - 1];
+    msg.textContent = Number.isFinite(ratio) && ratio > 0
+      ? `Con N = 2048 la FFT fue ${Math.round(ratio)} veces más rápida en este dispositivo.`
+      : 'Este navegador mide el tiempo con poca precisión. En operaciones: con N = 2048 la DFT hace 4 194 304 y la FFT 11 264, unas 372 veces menos.';
   }
 
   const rerun = debounce(run, 150);
